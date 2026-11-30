@@ -1,45 +1,214 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faBars,
   faBook,
   faComments,
   faHeadSideHeadphones,
-  faSearch,
-  faSparkles,
-  faBars,
-  faTimes,
-  faPlus,
   faMinus,
+  faPlus,
+  faSearch,
   faShoppingCart,
+  faSparkles,
+  faTimes,
 } from '@fortawesome/pro-regular-svg-icons';
 import {
-  faFacebook,
   faDiscord,
+  faFacebook,
   faReddit,
 } from '@fortawesome/free-brands-svg-icons';
 import Image from 'next/image';
 import logo from '../images/logo.svg';
 import PatreonBar from './patreonBar';
 
-const FLYOUTS = {
-  rules: 'flyout-rules',
-  extras: 'flyout-extras',
-  actualPlay: 'flyout-actual-play',
-  communities: 'flyout-communities',
-};
+const FLYOUTS = [
+  {
+    id: 'flyout-rules',
+    label: 'Rules',
+    icon: faBook,
+    width: 700,
+    sections: [
+      {
+        title: 'Core Rules',
+        links: [
+          ['/fate-core', 'Fate Core'],
+          ['/fate-accelerated', 'Fate Accelerated'],
+          ['/fate-condensed', 'Fate Condensed'],
+        ],
+      },
+      {
+        title: 'Toolkits',
+        links: [
+          ['/fate-system-toolkit', 'Fate System Toolkit'],
+          ['/fate-accessibility-toolkit', 'Fate Accessibility Toolkit'],
+          ['/fate-adversary-toolkit', 'Fate Adversary Toolkit'],
+          ['/fate-horror-toolkit', 'Fate Horror Toolkit'],
+          ['/fate-space-toolkit', 'Fate Space Toolkit'],
+        ],
+      },
+      {
+        title: 'Fate World Books',
+        links: [
+          ['/atomic-robo', 'Atomic Robo'],
+          ['/venture-city', 'Venture City'],
+          ['/war-of-ashes', 'War of Ashes'],
+          ['/ihunt', '#iHunt'],
+        ],
+      },
+      {
+        title: 'Worlds of Adventure',
+        links: [
+          ['/frontier-spirit', 'Frontier Spirit'],
+          ['/gods-and-monsters', 'Gods and Monsters'],
+          ['/sails-full-of-stars', 'Sails Full of Stars'],
+          ['/three-rocketeers', 'Three Rocketeers'],
+        ],
+      },
+      {
+        title: 'Fate Codex',
+        links: [
+          ['/fate-codex/fate-codex-volume-1', 'Volume 1'],
+          ['/fate-codex/fate-codex-volume-2', 'Volume 2'],
+          ['/fate-codex/fate-codex-volume-3', 'Volume 3'],
+        ],
+      },
+      {
+        title: 'Odds & Ends',
+        links: [
+          ['https://bookofhanz.com/', 'The Book of Hanz'],
+          ['/odds-and-ends', 'Odds & Ends'],
+        ],
+      },
+      {
+        title: 'Previous versions of Fate',
+        links: [
+          ['/fate-3-era', 'Fate 3.0 Era (SOTC, DFRPG)'],
+          ['/fate-2-era', 'Fate 2.0 Era'],
+          ['/fate-1-era', 'Fate 1.0 Era'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flyout-extras',
+    label: 'Extras',
+    icon: faSparkles,
+    width: 350,
+    simple: true,
+    sections: [
+      {
+        title: 'More Fate Stuff for You',
+        links: [
+          ['/products', 'Games & Products'],
+          ['/downloads', 'Downloads'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flyout-actual-play',
+    label: 'Actual Play',
+    icon: faHeadSideHeadphones,
+    width: 420,
+    simple: true,
+    sections: [
+      {
+        title: 'Watch, Listen, and Enjoy!',
+        links: [
+          ['/learn-to-play', 'Learn to Play Fate Series'],
+          ['/actual-play', 'Actual Play List'],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flyout-communities',
+    label: 'Communities',
+    icon: faComments,
+    width: 430,
+    simple: true,
+    sections: [
+      {
+        title: 'Discuss Fate Around the Web',
+        links: [
+          [
+            'https://discord.com/invite/CeXKx8NGYU',
+            'Fate Tabletop RPGs',
+            faDiscord,
+          ],
+          ['https://www.reddit.com/r/FATErpg/', 'FATErpg Reddit', faReddit],
+          [
+            'https://www.facebook.com/groups/faterpg/',
+            'Fate Core / Accelerated RPG',
+            faFacebook,
+          ],
+          [
+            'https://www.facebook.com/groups/FateCom/',
+            'Fate Community',
+            faFacebook,
+          ],
+        ],
+      },
+    ],
+  },
+];
+
+function FlyoutLink({ link }) {
+  const [href, label, icon] = link;
+  const content = (
+    <>
+      {icon && <FontAwesomeIcon icon={icon} />}
+      {label}
+    </>
+  );
+
+  if (href.startsWith('http')) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer">
+        {content}
+      </a>
+    );
+  }
+
+  return <Link href={href}>{content}</Link>;
+}
+
+function FlyoutContent({ flyout }) {
+  return (
+    <>
+      {flyout.sections.map((section) => (
+        <dl
+          className={`nav-flyout__region${flyout.simple ? ' nav-flyout__region--simple' : ''}`}
+          key={section.title}
+        >
+          <dt>{section.title}</dt>
+          {section.links.map((link) => (
+            <dd key={link[0]}>
+              <FlyoutLink link={link} />
+            </dd>
+          ))}
+        </dl>
+      ))}
+    </>
+  );
+}
 
 function Header() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openFlyout, setOpenFlyout] = useState(null);
+  const navRef = useRef(null);
+  const panelRef = useRef(null);
+  const panelArrowRef = useRef(null);
+  const panelContentRef = useRef(null);
+  const triggerRefs = useRef({});
+  const activeFlyout = FLYOUTS.find(({ id }) => id === openFlyout) ?? null;
 
   const toggleMobileNav = () => {
     setMobileNavOpen((open) => {
-      if (open) {
-        setOpenFlyout(null);
-      }
+      if (open) setOpenFlyout(null);
       return !open;
     });
   };
@@ -47,6 +216,40 @@ function Header() {
   const toggleFlyout = (id) => {
     setOpenFlyout((current) => (current === id ? null : id));
   };
+
+  useLayoutEffect(() => {
+    if (!activeFlyout) return undefined;
+
+    const updatePanelGeometry = () => {
+      const nav = navRef.current;
+      const panel = panelRef.current;
+      const arrow = panelArrowRef.current;
+      const content = panelContentRef.current;
+      const trigger = triggerRefs.current[activeFlyout.id];
+
+      if (!nav || !panel || !arrow || !content || !trigger) return;
+
+      const navRect = nav.getBoundingClientRect();
+      const triggerRect = trigger.getBoundingClientRect();
+      const width = Math.min(activeFlyout.width, navRect.width - 16);
+      const preferredLeft = triggerRect.left - navRect.left;
+      const left = Math.max(
+        8,
+        Math.min(preferredLeft, navRect.width - width - 8),
+      );
+      const triggerCenter =
+        triggerRect.left - navRect.left + triggerRect.width / 2;
+
+      panel.style.width = `${width}px`;
+      panel.style.left = `${left}px`;
+      panel.style.height = `${content.scrollHeight}px`;
+      arrow.style.left = `${triggerCenter - 18}px`;
+    };
+
+    updatePanelGeometry();
+    window.addEventListener('resize', updatePanelGeometry);
+    return () => window.removeEventListener('resize', updatePanelGeometry);
+  }, [activeFlyout]);
 
   return (
     <header className="site-header">
@@ -68,9 +271,16 @@ function Header() {
       </div>
       <div className="site-header__nav">
         <nav
+          ref={navRef}
           id="primary-navigation"
           className={`nav-primary${mobileNavOpen ? ' nav-primary--open' : ''}`}
           aria-label="Primary"
+          onMouseLeave={() => setOpenFlyout(null)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setOpenFlyout(null);
+            }
+          }}
         >
           <div className="site-header__branding site-header__branding--inside">
             <div>
@@ -93,280 +303,56 @@ function Header() {
             </button>
           </div>
           <ul className="nav-primary__ul">
-            <li
-              className={`nav-primary__li has-nav-flyout nav-primary__sub${openFlyout === FLYOUTS.rules ? ' open' : ''}`}
-              id={FLYOUTS.rules}
-            >
-              <button
-                type="button"
-                className="nav-primary__link nav-primary__toggle"
-                aria-expanded={openFlyout === FLYOUTS.rules}
-                onClick={() => toggleFlyout(FLYOUTS.rules)}
-              >
-                <FontAwesomeIcon
-                  icon={faBook}
-                  className="nav-primary__link-icon"
-                />
-                <span className="nav-primary__rules-wrapper">
-                  Rules
-                  <FontAwesomeIcon
-                    icon={faPlus}
-                    className="nav-primary__sub__mobile-toggle plus"
-                  />
-                  <FontAwesomeIcon
-                    icon={faMinus}
-                    className="nav-primary__sub__mobile-toggle minus"
-                  />
-                </span>
-              </button>
-              <div className="nav-flyout">
-                <dl className="nav-flyout__region">
-                  <dt>Core Rules</dt>
-                  <dd>
-                    <Link href="/fate-core">Fate Core</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-accelerated">Fate Accelerated</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-condensed">Fate Condensed</Link>
-                  </dd>
-                </dl>
+            {FLYOUTS.map((flyout) => {
+              const isOpen = openFlyout === flyout.id;
 
-                <dl className="nav-flyout__region">
-                  <dt>Toolkits</dt>
-                  <dd>
-                    <Link href="/fate-system-toolkit">Fate System Toolkit</Link>
-                  </dd>
-                  <dd>
-                    <Link
-                      href="/fate-accessibility-toolkit"
-                      style={{ whiteSpace: 'wrap' }}
-                    >
-                      Fate Accessibility Toolkit
-                    </Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-adversary-toolkit">
-                      Fate Adversary Toolkit
-                    </Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-horror-toolkit">Fate Horror Toolkit</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-space-toolkit">Fate Space Toolkit</Link>
-                  </dd>
-                </dl>
-
-                <dl className="nav-flyout__region">
-                  <dt>Fate World Books</dt>
-                  <dd>
-                    <Link href="/atomic-robo">Atomic Robo</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/venture-city">Venture City</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/war-of-ashes">War of Ashes</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/ihunt">#iHunt</Link>
-                  </dd>
-                </dl>
-
-                <dl className="nav-flyout__region">
-                  <dt>Worlds of Adventure</dt>
-                  <dd>
-                    <Link href="/frontier-spirit">Frontier Spirit</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/gods-and-monsters">Gods and Monsters</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/sails-full-of-stars">Sails Full of Stars</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/three-rocketeers">Three Rocketeers</Link>
-                  </dd>
-                </dl>
-
-                <dl className="nav-flyout__region">
-                  <dt>Fate Codex</dt>
-                  <dd>
-                    <Link href="/fate-codex/fate-codex-volume-1">Volume 1</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-codex/fate-codex-volume-2">Volume 2</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-codex/fate-codex-volume-3">Volume 3</Link>
-                  </dd>
-                </dl>
-
-                <dl className="nav-flyout__region">
-                  <dt>Odds &amp; Ends</dt>
-                  <dd>
-                    <a
-                      href="https://bookofhanz.com/"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      The Book of Hanz
-                    </a>
-                  </dd>
-                  <dd>
-                    <Link href="/odds-and-ends">Odds &amp; Ends</Link>
-                  </dd>
-                </dl>
-
-                <dl className="nav-flyout__region">
-                  <dt>Previous versions of Fate</dt>
-                  <dd>
-                    <Link href="/fate-3-era">
-                      Fate 3.0 Era <small>(SOTC, DFRPG)</small>
-                    </Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-2-era">Fate 2.0 Era</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/fate-1-era">Fate 1.0 Era</Link>
-                  </dd>
-                </dl>
-              </div>
-            </li>
-            <li
-              className={`nav-primary__li has-nav-flyout nav-primary__sub${openFlyout === FLYOUTS.extras ? ' open' : ''}`}
-              id={FLYOUTS.extras}
-            >
-              <button
-                type="button"
-                className="nav-primary__link nav-primary__toggle"
-                aria-expanded={openFlyout === FLYOUTS.extras}
-                onClick={() => toggleFlyout(FLYOUTS.extras)}
-              >
-                <FontAwesomeIcon
-                  icon={faSparkles}
-                  className="nav-primary__link-icon"
-                />
-                <span className="nav-primary__rules-wrapper">
-                  Extras
-                  <FontAwesomeIcon
-                    icon={faPlus}
-                    className="nav-primary__sub__mobile-toggle plus"
-                  />
-                  <FontAwesomeIcon
-                    icon={faMinus}
-                    className="nav-primary__sub__mobile-toggle minus"
-                  />
-                </span>
-              </button>
-              <div className="nav-flyout nav-flyout--simple">
-                <dl className="nav-flyout__region nav-flyout__region--simple">
-                  <dt>More Fate Stuff for You</dt>
-                  <dd>
-                    <Link href="/products">Games &amp; Products</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/downloads">Downloads</Link>
-                  </dd>
-                </dl>
-              </div>
-            </li>
-
-            <li
-              className={`nav-primary__li has-nav-flyout nav-primary__sub${openFlyout === FLYOUTS.actualPlay ? ' open' : ''}`}
-              id={FLYOUTS.actualPlay}
-            >
-              <button
-                type="button"
-                className="nav-primary__link nav-primary__toggle"
-                aria-expanded={openFlyout === FLYOUTS.actualPlay}
-                onClick={() => toggleFlyout(FLYOUTS.actualPlay)}
-              >
-                <FontAwesomeIcon
-                  icon={faHeadSideHeadphones}
-                  className="nav-primary__link-icon"
-                />
-                <span className="nav-primary__rules-wrapper">
-                  Actual Play
-                  <FontAwesomeIcon
-                    icon={faPlus}
-                    className="nav-primary__sub__mobile-toggle plus"
-                  />
-                  <FontAwesomeIcon
-                    icon={faMinus}
-                    className="nav-primary__sub__mobile-toggle minus"
-                  />
-                </span>
-              </button>
-              <div className="nav-flyout nav-flyout--simple">
-                <dl className="nav-flyout__region nav-flyout__region--simple">
-                  <dt>Watch, Listen, and Enjoy!</dt>
-                  <dd>
-                    <Link href="/learn-to-play">Learn to Play Fate Series</Link>
-                  </dd>
-                  <dd>
-                    <Link href="/actual-play">Actual Play List</Link>
-                  </dd>
-                </dl>
-              </div>
-            </li>
-
-            <li
-              className={`nav-primary__li has-nav-flyout nav-primary__sub${openFlyout === FLYOUTS.communities ? ' open' : ''}`}
-              id={FLYOUTS.communities}
-            >
-              <button
-                type="button"
-                className="nav-primary__link nav-primary__toggle"
-                aria-expanded={openFlyout === FLYOUTS.communities}
-                onClick={() => toggleFlyout(FLYOUTS.communities)}
-              >
-                <FontAwesomeIcon
-                  icon={faComments}
-                  className="nav-primary__link-icon"
-                />
-                <span className="nav-primary__rules-wrapper">
-                  Communities
-                  <FontAwesomeIcon
-                    icon={faPlus}
-                    className="nav-primary__sub__mobile-toggle plus"
-                  />
-                  <FontAwesomeIcon
-                    icon={faMinus}
-                    className="nav-primary__sub__mobile-toggle minus"
-                  />
-                </span>
-              </button>
-              <div className="nav-flyout nav-flyout--simple">
-                <dl className="nav-flyout__region nav-flyout__region--simple">
-                  <dt>Discuss Fate Around the Web</dt>
-                  <dd>
-                    <a href="https://discord.com/invite/CeXKx8NGYU">
-                      <FontAwesomeIcon icon={faDiscord} /> Fate Tabletop RPGs
-                    </a>
-                  </dd>
-                  <dd>
-                    <a href="https://www.reddit.com/r/FATErpg/">
-                      <FontAwesomeIcon icon={faReddit} /> FATErpg Reddit
-                    </a>
-                  </dd>
-                  <dd>
-                    <a href="https://www.facebook.com/groups/faterpg/">
-                      <FontAwesomeIcon icon={faFacebook} /> Fate Core /
-                      Accelerated RPG
-                    </a>
-                  </dd>
-                  <dd>
-                    <a href="https://www.facebook.com/groups/FateCom/">
-                      <FontAwesomeIcon icon={faFacebook} /> Fate Community
-                    </a>
-                  </dd>
-                </dl>
-              </div>
-            </li>
+              return (
+                <li
+                  className={`nav-primary__li has-nav-flyout nav-primary__sub${isOpen ? ' open' : ''}`}
+                  id={flyout.id}
+                  key={flyout.id}
+                  onMouseEnter={() => setOpenFlyout(flyout.id)}
+                >
+                  <button
+                    ref={(node) => {
+                      triggerRefs.current[flyout.id] = node;
+                    }}
+                    type="button"
+                    className="nav-primary__link nav-primary__toggle"
+                    aria-expanded={isOpen}
+                    onFocus={() => setOpenFlyout(flyout.id)}
+                    onClick={() => {
+                      if (window.matchMedia('(max-width: 599px)').matches) {
+                        toggleFlyout(flyout.id);
+                      } else {
+                        setOpenFlyout(flyout.id);
+                      }
+                    }}
+                  >
+                    <FontAwesomeIcon
+                      icon={flyout.icon}
+                      className="nav-primary__link-icon"
+                    />
+                    <span className="nav-primary__rules-wrapper">
+                      {flyout.label}
+                      <FontAwesomeIcon
+                        icon={faPlus}
+                        className="nav-primary__sub__mobile-toggle plus"
+                      />
+                      <FontAwesomeIcon
+                        icon={faMinus}
+                        className="nav-primary__sub__mobile-toggle minus"
+                      />
+                    </span>
+                  </button>
+                  <div
+                    className={`nav-flyout nav-flyout--mobile${flyout.simple ? ' nav-flyout--simple' : ''}`}
+                  >
+                    <FlyoutContent flyout={flyout} />
+                  </div>
+                </li>
+              );
+            })}
 
             <li className="nav-primary__li">
               <Link href="/store" className="nav-primary__link">
@@ -392,6 +378,27 @@ function Header() {
               </Link>
             </li>
           </ul>
+
+          <span
+            ref={panelArrowRef}
+            className={`nav-flyout-shared-arrow${activeFlyout ? ' is-open' : ''}`}
+            aria-hidden="true"
+          />
+          <div
+            ref={panelRef}
+            className={`nav-flyout nav-flyout--shared${activeFlyout?.simple ? ' nav-flyout--simple' : ''}${activeFlyout ? ' is-open' : ''}`}
+            aria-hidden={!activeFlyout}
+          >
+            {activeFlyout && (
+              <div
+                ref={panelContentRef}
+                className="nav-flyout__content"
+                key={activeFlyout.id}
+              >
+                <FlyoutContent flyout={activeFlyout} />
+              </div>
+            )}
+          </div>
         </nav>
       </div>
       <PatreonBar />
